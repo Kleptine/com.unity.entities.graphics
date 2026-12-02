@@ -895,7 +895,7 @@ namespace Unity.Rendering
         /// <returns>Returns true if the specified object is equal to the current object. Otherwise, returns false.</returns>
         public bool Equals(RenderMeshArray other)
         {
-            return math.all(GetHash128() == other.GetHash128());
+            return m_Host.EntityId == other.m_Host.EntityId && math.all(GetHash128() == other.GetHash128());
         }
 
         /// <summary>
