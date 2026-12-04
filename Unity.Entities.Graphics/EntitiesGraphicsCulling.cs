@@ -280,14 +280,13 @@ namespace Unity.Rendering
         public ReceiverSphereCuller ReceiverSphereCuller;
         public bool SphereTestEnabled;
 
-        public static CullingSplits Create(BatchCullingContext* cullingContext, ShadowProjection shadowProjection, AllocatorManager.AllocatorHandle allocator)
+        public static CullingSplits Create(BatchCullingContext* cullingContext, AllocatorManager.AllocatorHandle allocator)
         {
             CullingSplits cullingSplits = default;
 
             var createJob = new CreateJob
             {
                 cullingContext = cullingContext,
-                shadowProjection = shadowProjection,
                 allocator = allocator,
                 Splits = &cullingSplits
             };
@@ -301,7 +300,6 @@ namespace Unity.Rendering
         {
             [NativeDisableUnsafePtrRestriction]
             [ReadOnly] public BatchCullingContext* cullingContext;
-            [ReadOnly] public ShadowProjection shadowProjection;
             [ReadOnly] public AllocatorManager.AllocatorHandle allocator;
 
             [NativeDisableUnsafePtrRestriction]
@@ -309,12 +307,11 @@ namespace Unity.Rendering
 
             public void Execute()
             {
-                *Splits = new CullingSplits(ref *cullingContext, shadowProjection, allocator);
+                *Splits = new CullingSplits(ref *cullingContext, allocator);
             }
         }
 
         private CullingSplits(ref BatchCullingContext cullingContext,
-            ShadowProjection shadowProjection,
             AllocatorManager.AllocatorHandle allocator)
         {
             BackfacingReceiverPlanes = default;
@@ -329,7 +326,7 @@ namespace Unity.Rendering
             // InitializeSplits
             InitializeReceiverPlanes(ref cullingContext, allocator);
             InitializeSplits(ref cullingContext, allocator);
-            InitializeSphereTest(ref cullingContext, shadowProjection);
+            InitializeSphereTest(ref cullingContext);
         }
 
         private void InitializeReceiverPlanes(ref BatchCullingContext cullingContext, AllocatorManager.AllocatorHandle allocator)
@@ -493,10 +490,8 @@ namespace Unity.Rendering
             }
         }
 
-        private void InitializeSphereTest(ref BatchCullingContext cullingContext, ShadowProjection shadowProjection)
+        private void InitializeSphereTest(ref BatchCullingContext cullingContext)
         {
-            // Receiver sphere testing is only enabled if the cascade projection is stable
-            bool projectionIsStable = shadowProjection == ShadowProjection.StableFit;
             bool allSplitsHaveValidReceiverSpheres = true;
             for (int i = 0; i < Splits.Length; ++i)
             {
@@ -509,7 +504,8 @@ namespace Unity.Rendering
                 }
             }
 
-            if (projectionIsStable && allSplitsHaveValidReceiverSpheres)
+            // SRP shadow culling always uses stable fit cascades, so receiver spheres are valid
+            if (allSplitsHaveValidReceiverSpheres)
             {
                 ReceiverSphereCuller = new ReceiverSphereCuller(cullingContext, this);
                 SphereTestEnabled = true;

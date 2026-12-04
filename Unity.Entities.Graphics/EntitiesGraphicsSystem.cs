@@ -1682,7 +1682,7 @@ namespace Unity.Rendering
 
             var frustumCullingJob = new FrustumCullingJob
             {
-                Splits = CullingSplits.Create(cullingContext, QualitySettings.shadowProjection, threadLocalAllocators.GeneralAllocator->Handle),
+                Splits = CullingSplits.Create(cullingContext, threadLocalAllocators.GeneralAllocator->Handle),
                 CullingViewType = cullingContext->viewType,
                 EntitiesGraphicsChunkInfo = systemState->GetComponentTypeHandle<EntitiesGraphicsChunkInfo>(true),
                 ChunkWorldRenderBounds = systemState->GetComponentTypeHandle<ChunkWorldRenderBounds>(true),
